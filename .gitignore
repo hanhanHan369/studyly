@@ -1,0 +1,21 @@
+# Node dependencies (Do not upload these, they are too big!)
+node_modules/
+
+# Next.js build output
+.next/
+out/
+build/
+
+# Local env files (CRITICAL SECURITY)
+.env
+.env.local
+.env.*.local
+
+# Hardhat/Blockchain files
+blockchain/artifacts/
+blockchain/cache/
+blockchain/typechain-types/
+
+# Misc system files
+.DS_Store
+npm-debug.log*

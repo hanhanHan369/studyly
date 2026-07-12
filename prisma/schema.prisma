@@ -1,0 +1,130 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Basic info
+  name String?
+
+  // Onboarding data
+  subjects        String[]
+  examDates       Json?    // [{ subject: string, date: string }]
+  studyFrequency  String?  // "daily" | "few_times" | "rarely" | "never"
+  minStudyMinutes Int      @default(5)
+  preferredTime   String?  // "morning" | "afternoon" | "evening" | "night"
+  dayEndTime      String   @default("23:59") // e.g. "03:00" for late-night students
+  biggestStruggle String?  // "starting" | "focus" | "understanding"
+  onboardingDone  Boolean  @default(false)
+
+  // Adaptive study tracking
+  baselineMinutes  Int @default(10) // current session target
+  lastMood         String? // last recorded mood
+  consecutiveTired Int @default(0)  // for tired-day logic
+
+  // Streak tracking
+  currentStreak  Int      @default(0)
+  longestStreak  Int      @default(0)
+  lastStudyDate  DateTime?
+  walletAddress  String?  @unique
+
+  // Relations
+  sessions    StudySession[]
+  quizResults QuizResult[]
+  messages    Message[]
+  documents   StudyDocument[]
+  dailyTasks  DailyTask[]
+
+  @@map("users")
+}
+
+model StudyDocument {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  filename   String
+  mimeType   String
+  sizeBytes  Int
+  chunkCount Int
+  @@index([userId, createdAt])
+  @@map("study_documents")
+}
+
+model DailyTask {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title     String
+  dateKey   String
+  completed Boolean  @default(false)
+
+  @@index([userId, dateKey])
+  @@map("daily_tasks")
+}
+
+model StudySession {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId         String
+  user           User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  durationMinutes Int
+  mood            String  // "motivated" | "neutral" | "tired"
+  tasksCompleted  Int     @default(0)
+  tasksTotal      Int     @default(0)
+  subjects        String[]
+  notes           String?
+
+  // Phase 3: Blockchain fields (populated later)
+  contentHash String?  // keccak256 of session data
+  txHash      String?  // on-chain transaction hash
+  onChain     Boolean  @default(false)
+  walletAddress String?
+
+  @@map("study_sessions")
+}
+
+model QuizResult {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  subject    String
+  chapter    String
+  score      Int     // e.g. 7
+  total      Int     // e.g. 10
+  weakTopics String[]
+
+  @@map("quiz_results")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId  String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  role    String // "user" | "assistant"
+  content String @db.Text
+
+  @@map("messages")
+}

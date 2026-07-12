@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Study Agent HUD",
+  "version": "0.1.0",
+  "description": "A hover checklist for your daily study tasks.",
+  "permissions": ["storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }],
+  "options_page": "options.html",
+  "action": { "default_title": "Study Agent HUD" }
+}
